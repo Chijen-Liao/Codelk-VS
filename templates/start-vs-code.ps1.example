@@ -1,7 +1,9 @@
-# 1. Lock Codex config/auth path to the project directory, and set its API key.
+# 1. Lock each tool's config/auth path to the project directory, and set the Codex API key.
 #    These variables must be inherited by Code.exe (see step 5).
 $env:CODEX_HOME = "$PSScriptRoot\.codex"
 $env:CODELK_API_KEY = "<YOUR_CODEX_API_KEY>"
+$env:CLAUDE_CONFIG_DIR = "$PSScriptRoot\.claude"
+$env:GEMINI_CLI_HOME = "$PSScriptRoot"
 
 # 2. Locate the real Code.exe (bin\code.cmd -> ..\Code.exe)
 $codeCmd = (Get-Command "code" -ErrorAction SilentlyContinue).Source
@@ -16,8 +18,8 @@ if (-not (Test-Path $codeExe)) {
 }
 
 # 3. Refuse to run while VS Code is already open: a new window would attach to
-#    the existing main process and inherit ITS environment (no CODEX_HOME /
-#    CODELK_API_KEY), which breaks the Codex extension in this project.
+#    the existing main process and inherit ITS environment (no isolation
+#    variables), which breaks the extensions in this project.
 $running = Get-Process -Name "Code" -ErrorAction SilentlyContinue
 if ($running) {
     Write-Host "ERROR: VS Code is running. Close ALL VS Code windows completely, then run this script again." -ForegroundColor Red

@@ -79,7 +79,7 @@ Codelk-VS/
 | `start-claude.ps1.example` | `start-claude.ps1` | 設定 `CLAUDE_CONFIG_DIR=.claude` 後啟動 `claude` |
 | `start-codex.ps1.example` | `start-codex.ps1` | 設定 `CODEX_HOME=.codex` 與 `CODELK_API_KEY` 後啟動 `codex` |
 | `start-gemini.ps1.example` | `start-gemini.ps1` | 設定 `GEMINI_CLI_HOME` 後啟動 `gemini` |
-| `start-vs-code.ps1.example` | `start-vs-code.ps1` | 繼承隔離環境變數啟動 VS Code（`CreateProcessW` + `DETACHED_PROCESS` + `FreeConsole()`） |
+| `start-vs-code.ps1.example` | `start-vs-code.ps1` | 繼承隔離環境變數（`CODEX_HOME`、`CODELK_API_KEY`、`CLAUDE_CONFIG_DIR`、`GEMINI_CLI_HOME`）啟動 VS Code（`CreateProcessW` + `DETACHED_PROCESS` + `FreeConsole()`） |
 | `.claude/settings.json.example` | `.claude/settings.json` | Claude 端點、金鑰、模型、`attribution`（關閉署名） |
 | `.codex/config.toml.example` | `.codex/config.toml` | Codex 模型、`[model_providers.codelk]`、`[features]` 等 |
 | `.gemini/settings.json.example` | `.gemini/settings.json` | Gemini 驗證模式與 IDE 聯動 |

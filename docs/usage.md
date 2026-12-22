@@ -57,14 +57,23 @@ npm install -g @openai/codex @google/gemini-cli
 
 ### 方式 A：啟動完整 VS Code 開發環境（推薦）
 
-> **⚠️ 注意**：腳本偵測到任何 VS Code 視窗執行中會直接報錯退出——新視窗會附掛到既有主進程並繼承**它的**環境變數，導致 `CODEX_HOME` 與 `CODELK_API_KEY` 沒有生效。請先完全關閉所有 VS Code 視窗再執行。另外本腳本會呼叫 `code` 指令定位 `Code.exe`，請確認 VS Code 已加入 PATH（安裝時勾選「Add to PATH」）。腳本以 `CreateProcessW` 搭配 `DETACHED_PROCESS`（並先呼叫 `FreeConsole()` 脫離 console）啟動 `Code.exe`：同時做到**繼承環境變數**且**不附著於當前 console**，因此 PowerShell 視窗會正常自動關閉。僅加 `DETACHED_PROCESS` 仍不夠——`Code.exe` 還是會附著到啟動腳本的 console，導致視窗不關；**不可**改回 `Start-Process`（會讓 VS Code 附著 console，視窗不關）或 `Invoke-CimMethod Win32_Process Create`（經 WmiPrvSE 啟動，不繼承環境變數）。
+> **⚠️ 注意**：腳本偵測到任何 VS Code 視窗執行中會直接報錯退出——新視窗會附掛到既有主進程並繼承**它的**環境變數，導致 `CODEX_HOME`、`CODELK_API_KEY`、`CLAUDE_CONFIG_DIR` 與 `GEMINI_CLI_HOME` 沒有生效。請先完全關閉所有 VS Code 視窗再執行。另外本腳本會呼叫 `code` 指令定位 `Code.exe`，請確認 VS Code 已加入 PATH（安裝時勾選「Add to PATH」）。腳本以 `CreateProcessW` 搭配 `DETACHED_PROCESS`（並先呼叫 `FreeConsole()` 脫離 console）啟動 `Code.exe`：同時做到**繼承環境變數**且**不附著於當前 console**，因此 PowerShell 視窗會正常自動關閉。僅加 `DETACHED_PROCESS` 仍不夠——`Code.exe` 還是會附著到啟動腳本的 console，導致視窗不關；**不可**改回 `Start-Process`（會讓 VS Code 附著 console，視窗不關）或 `Invoke-CimMethod Win32_Process Create`（經 WmiPrvSE 啟動，不繼承環境變數）。
 
 ```powershell
 .\start-vs-code.ps1
 ```
 
+腳本會為 VS Code 主進程設定三個工具的隔離環境變數，讓側邊欄擴充套件與內建終端機都使用專案目錄內的設定：
+
+| 工具 | 環境變數 | 指向 |
+|---|---|---|
+| Claude Code | `CLAUDE_CONFIG_DIR` | `.claude` |
+| OpenAI Codex | `CODEX_HOME`、`CODELK_API_KEY` | `.codex`、conf 中的 Codex 金鑰 |
+| Gemini CLI | `GEMINI_CLI_HOME` | 專案根目錄（設定與 `.env` 皆在此） |
+
 * **Claude Code & Codex**：直接點擊 VS Code 左側邊欄圖示即可開始對話。
 * **Gemini CLI**：在 VS Code 中按 `` Ctrl+` `` 開啟內建終端機，直接輸入 `gemini` 啟動（首次啟動可輸入 `/ide enable` 連接編輯器 Diff 預覽）。
+* 透過腳本啟動後，可再於 VS Code 內開多個視窗（`File → New Window`），它們共用同一個主進程與同一組隔離環境變數；但**不要**在這個主進程中開啟其他一般專案，否則那些專案也會套用 Codelk-VS 的隔離環境變數。要開一般專案時，請先完全關閉這個隔離的 VS Code 實例。
 
 ### 方式 B：獨立啟動單一終端機 CLI
 
