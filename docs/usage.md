@@ -214,7 +214,18 @@ GEMINI_MODELS=
 * `.gitignore`、`README.md`、`VERSION`、`framework.json`、`docs\*.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`、`.codelk\.gitkeep`
 * `templates\` 內全部 `.example` 範本：`privacy-settings.conf.example`、`.env.example`、`start-*.ps1.example`、`.claude/settings.json.example`、`.gemini/settings.json.example`、`.codex/config.toml.example`、`CLAUDE.md.example`、`AGENTS.md.example`、`GEMINI.md.example`
 
-`VERSION` 是框架版本唯一來源（語意化版本 `MAJOR.MINOR.PATCH`）；`framework.json` 每次打包自動產生，記錄框架名稱、版本、來源 git commit（`sourceCommit`）與打包時間（`packagedAt`）。下游實例從 zip 解壓後會帶著這兩個檔，藉此追溯自己自哪一版框架播種。發布新版本前，先更新 `VERSION` 再打包；正式對外發布可在框架倉建立與 `VERSION` 同名的 git tag。
+`VERSION` 是框架版本唯一來源（語意化版本 `MAJOR.MINOR.PATCH`）；`framework.json` 每次打包自動產生，記錄框架名稱、版本、來源 git commit（`sourceCommit`）、工作區是否有未提交變更（`sourceDirty`）與打包時間（`packagedAt`）。下游實例從 zip 解壓後會帶著這兩個檔，藉此追溯自己自哪一版框架播種。
+
+### 發版程序
+
+每次發布新版本依序執行：
+
+1. 更新根目錄 `VERSION`（改模板或腳本行為 → `MINOR`；只改文件 → `PATCH`；破壞相容 → `MAJOR`）。
+2. `git commit` 該版本的所有變更（工作區需乾淨，`sourceDirty` 才會是 `false`）。
+3. `git tag v<版本>`（例：`git tag -a v0.1.0 -m "Codelk-VS framework 0.1.0"`）。
+4. 執行 `.\package-framework.ps1`，確認輸出名為 `dist\Codelk-VS-framework-<版本>.zip`，且 zip 內 `framework.json` 的 `sourceCommit` 與 `sourceDirty: false` 正確。
+
+`package-framework.ps1` 不會自動遞增 `VERSION` 或打 tag——這兩步是發版者（人或 agent）的責任，依上述清單執行。commit message 一律依 `AGENTS.md` 規則，不得含任何 AI 工具署名或共同作者標記。
 
 **不會**打包：`.env`、`start-*.ps1`（含真實金鑰）、`.claude/` 的實際設定與快取、`.codex/` 的 `*.sqlite`／`.sandbox/`／`skills/` 等執行期資料。腳本內建防呆，若暫存目錄混入上述檔案會直接中止。
 
