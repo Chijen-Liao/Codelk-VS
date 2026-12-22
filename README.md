@@ -43,6 +43,7 @@ Codelk-VS/
 ├── sync-models.ps1        # 同步三個 CLI 的 /model 清單
 ├── install-global.ps1     # 全域使用者設定安裝／還原
 ├── package-framework.ps1  # 框架打包腳本
+├── VERSION                # 框架版本（語意化版本，唯一來源）
 ├── .gitignore             # Git 安全排除規則
 ├── .codelk/               # 未來主要項目資料夾骨架（目前僅 .gitkeep）
 └── .claude/ .codex/ .gemini/ .env start-*.ps1 privacy-settings.conf  # [已忽略] 執行期產出

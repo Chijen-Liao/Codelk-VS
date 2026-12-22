@@ -51,6 +51,7 @@ Codelk-VS/
 ├── docs/                             # 使用手冊與架構文件
 │   ├── usage.md                      # 使用手冊
 │   └── architecture.md               # 本文件
+├── VERSION                           # 框架版本唯一來源（語意化版本）
 ├── package-framework.ps1             # 框架打包腳本（進 Git，亦含於發布 zip）
 ├── apply-settings.ps1                # 產出範本 + 套用 privacy-settings.conf（進 Git）
 ├── sync-models.ps1                   # 抓取/寫入三個 CLI 的 /model 清單（進 Git）
@@ -91,7 +92,7 @@ Codelk-VS/
 | `apply-settings.ps1` | 專案隔離模式單一入口：產出範本、套用 `privacy-settings.conf`、呼叫 `sync-models.ps1` |
 | `sync-models.ps1` | 依 `#Models` 手寫清單或自動查詢各工具中轉站，寫入三個 CLI 的 `/model` 清單設定 |
 | `install-global.ps1` | 將同一份 conf 套用到 `%USERPROFILE%` 的全域設定；以 manifest 支援 `-Uninstall` 還原 |
-| `package-framework.ps1` | 打包可分享的框架 zip（只含腳本、文件與 `.example` 範本，內建防呆） |
+| `package-framework.ps1` | 打包可分享的框架 zip（只含腳本、文件與 `.example` 範本，內建防呆；讀 `VERSION` 生成 `framework.json`） |
 | `start-*.ps1` | 以專案隔離環境變數啟動各 CLI 或 VS Code（由範本產出，不進 Git） |
 
 ---

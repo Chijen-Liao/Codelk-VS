@@ -209,10 +209,12 @@ GEMINI_MODELS=
 .\package-framework.ps1
 ```
 
-打包結果會輸出到 `dist\Codelk-VS-framework-<時間戳>.zip`，內含：
+打包結果會輸出到 `dist\Codelk-VS-framework-<版本>.zip`（版本取自根目錄 `VERSION` 檔），內含：
 
-* `.gitignore`、`README.md`、`docs\*.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`、`.codelk\.gitkeep`
+* `.gitignore`、`README.md`、`VERSION`、`framework.json`、`docs\*.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`、`.codelk\.gitkeep`
 * `templates\` 內全部 `.example` 範本：`privacy-settings.conf.example`、`.env.example`、`start-*.ps1.example`、`.claude/settings.json.example`、`.gemini/settings.json.example`、`.codex/config.toml.example`、`CLAUDE.md.example`、`AGENTS.md.example`、`GEMINI.md.example`
+
+`VERSION` 是框架版本唯一來源（語意化版本 `MAJOR.MINOR.PATCH`）；`framework.json` 每次打包自動產生，記錄框架名稱、版本、來源 git commit（`sourceCommit`）與打包時間（`packagedAt`）。下游實例從 zip 解壓後會帶著這兩個檔，藉此追溯自己自哪一版框架播種。發布新版本前，先更新 `VERSION` 再打包；正式對外發布可在框架倉建立與 `VERSION` 同名的 git tag。
 
 **不會**打包：`.env`、`start-*.ps1`（含真實金鑰）、`.claude/` 的實際設定與快取、`.codex/` 的 `*.sqlite`／`.sandbox/`／`skills/` 等執行期資料。腳本內建防呆，若暫存目錄混入上述檔案會直接中止。
 
