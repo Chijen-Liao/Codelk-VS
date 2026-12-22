@@ -27,29 +27,24 @@ Codelk-VS/
 │   ├── .claude/settings.json.example # Claude 設定範本 → .claude/settings.json
 │   ├── .codex/config.toml.example    # Codex 模型與中轉站端點範本 → .codex/config.toml
 │   ├── .gemini/settings.json.example # Gemini 驗證模式與 IDE 聯動範本 → .gemini/settings.json
-│   ├── CLAUDE.md.example             # 禁止工具署名指示範本 → CLAUDE.md
-│   ├── AGENTS.md.example             # 禁止工具署名指示範本 → AGENTS.md
-│   ├── GEMINI.md.example             # 禁止工具署名指示範本 → GEMINI.md
-│   ├── .claude/CLAUDE.md.example     # → .claude/CLAUDE.md
-│   ├── .codex/AGENTS.md.example      # → .codex/AGENTS.md
-│   └── .gemini/GEMINI.md.example     # → .gemini/GEMINI.md
+│   ├── CLAUDE.md.example             # Claude Code 發現入口薄包覆範本 → CLAUDE.md
+│   ├── AGENTS.md.example             # 唯一治理來源（禁止工具署名規則）→ AGENTS.md
+│   └── GEMINI.md.example             # Gemini CLI 發現入口薄包覆範本 → GEMINI.md
 ├── .claude/                          # Claude Code 隔離目錄（僅產出檔，不進 Git）
 │   ├── settings.json                 # [已忽略] Claude 實際設定與金鑰（attribution 已關閉）
-│   ├── CLAUDE.md                     # [已忽略] 由範本產出（禁止工具署名）
 │   ├── settings.json.bak             # [已忽略] 覆寫前備份
 │   └── cache/ plugins/ sessions/ ... # [已忽略] 執行期快取
 ├── .codex/                           # Codex 隔離目錄（僅產出檔，不進 Git）
 │   ├── config.toml                   # [已忽略] 由範本產出
-│   ├── AGENTS.md                     # [已忽略] 由範本產出（禁止工具署名）
 │   ├── models.codelk.json            # [已忽略] 由 sync-models.ps1 產出的 /model 目錄
 │   ├── skills/                       # [已忽略、不打包] 系統技能
 │   └── *.sqlite / .sandbox/ / tmp/   # [已忽略] 本地記憶、日誌、沙盒與佇列
 ├── .gemini/
-│   ├── settings.json                 # [已忽略] 由範本產出（含 modelConfigs  /model 清單）
-│   └── GEMINI.md                     # [已忽略] 由範本產出（禁止工具署名）
-├── CLAUDE.md                         # [已忽略] 由範本產出（禁止工具署名）
-├── AGENTS.md                         # [已忽略] 由範本產出（禁止工具署名）
-├── GEMINI.md                         # [已忽略] 由範本產出（禁止工具署名）
+│   └── settings.json                 # [已忽略] 由範本產出（含 modelConfigs  /model 清單）
+├── .codelk/                          # 未來主要項目資料夾骨架（目前僅 .gitkeep）
+├── CLAUDE.md                         # [已忽略] 由範本產出（薄包覆 @AGENTS.md）
+├── AGENTS.md                         # [已忽略] 由範本產出（唯一治理來源）
+├── GEMINI.md                         # [已忽略] 由範本產出（薄包覆 @AGENTS.md）
 ├── .env                              # [已忽略] 由範本產出的 Gemini 實際設定
 ├── .gitignore                        # Git 安全排除規則
 ├── README.md                         # 專案說明
@@ -83,12 +78,9 @@ Codelk-VS/
 | `.claude/settings.json.example` | `.claude/settings.json` | Claude 端點、金鑰、模型、`attribution`（關閉署名） |
 | `.codex/config.toml.example` | `.codex/config.toml` | Codex 模型、`[model_providers.codelk]`、`[features]` 等 |
 | `.gemini/settings.json.example` | `.gemini/settings.json` | Gemini 驗證模式與 IDE 聯動 |
-| `CLAUDE.md.example` | `CLAUDE.md` | 禁止工具署名指示（專案根目錄） |
-| `AGENTS.md.example` | `AGENTS.md` | 禁止工具署名指示（專案根目錄，Codex 讀取） |
-| `GEMINI.md.example` | `GEMINI.md` | 禁止工具署名指示（專案根目錄，Gemini 讀取） |
-| `.claude/CLAUDE.md.example` | `.claude/CLAUDE.md` | 禁止工具署名指示（Claude config 目錄） |
-| `.codex/AGENTS.md.example` | `.codex/AGENTS.md` | 禁止工具署名指示（Codex config 目錄） |
-| `.gemini/GEMINI.md.example` | `.gemini/GEMINI.md` | 禁止工具署名指示（Gemini config 目錄） |
+| `CLAUDE.md.example` | `CLAUDE.md` | 薄包覆（Claude Code 發現入口，`@AGENTS.md`） |
+| `AGENTS.md.example` | `AGENTS.md` | 唯一治理來源（禁止工具署名規則；Codex 讀取） |
+| `GEMINI.md.example` | `GEMINI.md` | 薄包覆（Gemini CLI 發現入口，`@AGENTS.md`） |
 
 ---
 

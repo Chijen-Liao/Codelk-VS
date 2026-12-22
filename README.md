@@ -27,6 +27,7 @@ Codelk-VS 是一套專為 **Windows 與 VS Code** 設計的多 AI 代理設定�
 * **範本一律放 `templates/`，正式檔一律由 `apply-settings.ps1` 產出且不進版控**（唯一例外是 `templates/` 本身）。
 * `templates/` 目錄結構鏡像目標路徑：`templates/<相對路徑>.example` → `<相對路徑>`。
 * 既有正式檔不會被範本覆蓋，腳本只更新由 `privacy-settings.conf` 驅動的欄位，重複執行具冪等性。
+* **單一治理來源**：完整規則只放根目錄 `AGENTS.md`；根目錄 `CLAUDE.md`、`GEMINI.md` 只是指向它的薄包覆（`@AGENTS.md`），各工具目錄不另放副本，避免之後開發時多份規則各自漂移。
 * 所有 PowerShell 腳本維持 ASCII-only（Windows PowerShell 5.1 對無 BOM 的 UTF-8 中文會誤讀）。
 
 ---
@@ -43,6 +44,7 @@ Codelk-VS/
 ├── install-global.ps1     # 全域使用者設定安裝／還原
 ├── package-framework.ps1  # 框架打包腳本
 ├── .gitignore             # Git 安全排除規則
+├── .codelk/               # 未來主要項目資料夾骨架（目前僅 .gitkeep）
 └── .claude/ .codex/ .gemini/ .env start-*.ps1 privacy-settings.conf  # [已忽略] 執行期產出
 ```
 

@@ -11,8 +11,8 @@
 #      .gemini/settings.json   <- [Gemini] GEMINI_MODEL (model.name)
 #   3. Syncs the /model picker lists (sync-models.ps1): #Models in discretion plus
 #      auto-fetch from each tool's own relay. Skip with -SkipModels.
-# The templates/ pass also materializes CLAUDE.md / AGENTS.md / GEMINI.md (and the
-# per-config-dir copies under .claude/.codex/.gemini) with the no-attribution rules.
+# The templates/ pass also materializes the root instruction files: AGENTS.md is
+# the single governance source; CLAUDE.md / GEMINI.md are thin discovery wrappers.
 # start-claude.ps1 and start-gemini.ps1 have no conf-driven values but are still
 # materialized from templates/ so every start-*.ps1 exists after a run.
 # Values containing placeholders (sk-xxxx, non-ASCII text, ...) are skipped unless -IncludePlaceholders.

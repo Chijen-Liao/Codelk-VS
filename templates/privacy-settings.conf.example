@@ -20,7 +20,8 @@ GEMINI_API_KEY=sk-xxxxxxxx
 GEMINI_MODEL=gemini-4-neon
 
 #Models
+#格式為逗號分隔，可加顯示名稱 id=顯示名稱（例：gemini-4-neon=Gemini 4 Neon）
 auto=true
-CLAUDE_MODELS=
+CLAUDE_MODELS=deepseek-v4.1-flash-ext,glm-5.3-ext,glm-5.3-flash-ext
 CODELK_MODELS=
 GEMINI_MODELS=

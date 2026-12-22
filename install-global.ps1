@@ -5,9 +5,10 @@
 #   User environment variable CODELK_API_KEY <- [Codex] CODELK_API_KEY (User scope)
 #   %USERPROFILE%\.gemini\settings.json  <- [Gemini] GEMINI_MODEL (model.name)
 #   %USERPROFILE%\.gemini\.env           <- [Gemini] GOOGLE_GEMINI_BASE_URL / GEMINI_API_KEY / GEMINI_MODEL
-#   %USERPROFILE%\.claude\CLAUDE.md      <- no-attribution rules (marker block merged into the file)
-#   %USERPROFILE%\.codex\AGENTS.md       <- no-attribution rules (marker block merged into the file)
-#   %USERPROFILE%\.gemini\GEMINI.md      <- no-attribution rules (marker block merged into the file)
+#   %USERPROFILE%\.codex\AGENTS.md       <- no-attribution rules (single global governance source)
+#   %USERPROFILE%\.claude\CLAUDE.md      <- thin discovery wrapper over AGENTS.md
+#   %USERPROFILE%\.gemini\GEMINI.md      <- thin discovery wrapper over AGENTS.md
+# (the wrappers reuse the root templates, rewired to ../.codex\AGENTS.md)
 # Plus the /model picker lists via sync-models.ps1 (same #Models rules as the
 # project mode). Skip with -SkipModels.
 #
@@ -167,6 +168,19 @@ function Write-StateFile($st) {
     if (-not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
     $enc = New-Object System.Text.UTF8Encoding($st.Bom)
     [IO.File]::WriteAllText($st.Path, $st.Text, $enc)
+}
+
+function Remove-DiscoveryWrapperBlock([string]$text) {
+    $start = '<!-- CODELK-VS: discovery-wrapper:start -->'
+    $end = '<!-- CODELK-VS: discovery-wrapper:end -->'
+    $i = $text.IndexOf($start)
+    $j = $text.IndexOf($end)
+    if ($i -lt 0 -or $j -lt $i) { return $text }
+    $before = $text.Substring(0, $i).TrimEnd("`r", "`n")
+    $after = $text.Substring($j + $end.Length).TrimStart("`r", "`n")
+    if ($before -eq '') { return $after }
+    if ($after -eq '') { return $before + "`n" }
+    return $before + "`n`n" + $after
 }
 
 function Remove-NoAttributionBlock([string]$text) {
@@ -624,6 +638,67 @@ function Install-InstructionFile([string]$homeDir, [string]$relPath, [string]$te
     Add-Result $status $rel '(file)' 'no-attribution rules'
 }
 
+# Install a thin discovery wrapper (e.g. .claude\CLAUDE.md -> ../.codex/AGENTS.md).
+# The root wrapper template references AGENTS.md; targetRef rewrites that pointer
+# so global wrappers point at the single global governance source (.codex\AGENTS.md).
+# Existing user content is preserved; a wrapper block (discovery-wrapper markers)
+# is replaced in place, and a legacy file that only holds our old no-attribution
+# block is replaced by the wrapper.
+function Install-WrapperFile([string]$homeDir, [string]$relPath, [string]$templateRel, [string]$targetRef) {
+    $target = Join-Path $homeDir $relPath
+    $rel = Format-Rel $target
+    $tplPath = Join-Path $root $templateRel
+    if (-not (Test-Path -LiteralPath $tplPath)) {
+        Add-Result 'SKIP' $rel '(file)' ('template missing: ' + $templateRel)
+        return
+    }
+    $tplText = [IO.File]::ReadAllText($tplPath, [Text.Encoding]::UTF8)
+    $wrapper = $tplText.Replace('AGENTS.md', $targetRef)
+
+    $st = Get-TextFile $target $null
+    $nl = "`n"
+    if ($st.Text.Contains("`r`n")) { $nl = "`r`n" }
+    $wrapperNorm = (($wrapper -replace "`r`n", "`n") -replace "`n", $nl)
+    $oldStart = '<!-- CODELK-VS: no-attribution:start -->'
+    $wStart = '<!-- CODELK-VS: discovery-wrapper:start -->'
+    $wEnd = '<!-- CODELK-VS: discovery-wrapper:end -->'
+
+    if ($st.Existed) {
+        if ($st.Text -ceq $wrapperNorm) {
+            Add-Result 'OK' $rel '(file)' 'unchanged'
+            return
+        }
+        $i = $st.Text.IndexOf($wStart)
+        $j = $st.Text.IndexOf($wEnd)
+        if ($i -ge 0 -and $j -gt $i) {
+            $newText = $st.Text.Substring(0, $i) + $wrapperNorm.TrimEnd("`r", "`n") + $st.Text.Substring($j + $wEnd.Length)
+        } else {
+            $withoutBlock = Remove-NoAttributionBlock $st.Text
+            $hasBlock = $st.Text.Contains($oldStart)
+            $onlyBlock = ($hasBlock -and $withoutBlock.Trim() -eq '')
+            if ($onlyBlock -or $st.Text.Trim() -eq '') {
+                $newText = $wrapperNorm
+            } else {
+                $base = $withoutBlock.TrimEnd("`r", "`n")
+                if ($base -eq '') { $newText = $wrapperNorm }
+                else { $newText = $base + $nl + $nl + $wrapperNorm }
+            }
+        }
+    } else {
+        $newText = $wrapperNorm
+    }
+
+    if ($st.Existed -and $newText -ceq $st.Text) {
+        Add-Result 'OK' $rel '(file)' 'unchanged'
+        return
+    }
+    $st.Text = $newText
+    $st.Changed = $true
+    $status = 'UPDATE'
+    if ($st.Created) { $status = 'CREATE' }
+    Add-Result $status $rel '(file)' ('thin wrapper -> ' + $targetRef)
+}
+
 # ================================================================== manifest
 function Get-StringHash([string]$value) {
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -784,16 +859,18 @@ function Invoke-Uninstall {
                 $handled = $false
                 if (Test-InstructionFile $path) {
                     # instruction file created by install: keep any user additions and
-                    # remove only our marker block instead of deleting the whole file
+                    # remove only our marker blocks instead of deleting the whole file
                     $raw = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
-                    if ($raw.Contains('<!-- CODELK-VS: no-attribution:start -->')) {
-                        $rest = Remove-NoAttributionBlock $raw
+                    if ($raw.Contains('<!-- CODELK-VS: discovery-wrapper:start -->') -or $raw.Contains('<!-- CODELK-VS: no-attribution:start -->')) {
+                        $rest = Remove-DiscoveryWrapperBlock $raw
+                        $rest = Remove-NoAttributionBlock $rest
+                        $rest = $rest.TrimEnd("`r", "`n")
                         if ($rest.Trim() -eq '') {
                             Write-Host ("{0,-12} {1} {2}" -f 'DELETE', $rel, $(if ($Preview) { '(preview)' } else { '' }))
                             if (-not $Preview) { Remove-Item -LiteralPath $path -Force }
                         } else {
-                            Write-Host ("{0,-12} {1} {2}" -f 'KEEP', $rel, $(if ($Preview) { '(preview) user content kept; no-attribution block removed' } else { 'user content kept; no-attribution block removed' }))
-                            if (-not $Preview) { [IO.File]::WriteAllText($path, $rest, (New-Object System.Text.UTF8Encoding($false))) }
+                            Write-Host ("{0,-12} {1} {2}" -f 'KEEP', $rel, $(if ($Preview) { '(preview) user content kept; codelk block removed' } else { 'user content kept; codelk block removed' }))
+                            if (-not $Preview) { [IO.File]::WriteAllText($path, ($rest + "`n"), (New-Object System.Text.UTF8Encoding($false))) }
                         }
                         $handled = $true
                     }
@@ -848,9 +925,9 @@ Install-Claude $TargetHome
 Install-Codex $TargetHome
 Install-GeminiSettings $TargetHome
 Install-GeminiEnv $TargetHome
-Install-InstructionFile $TargetHome '.claude\CLAUDE.md' 'templates\.claude\CLAUDE.md.example'
-Install-InstructionFile $TargetHome '.codex\AGENTS.md'  'templates\.codex\AGENTS.md.example'
-Install-InstructionFile $TargetHome '.gemini\GEMINI.md' 'templates\.gemini\GEMINI.md.example'
+Install-InstructionFile $TargetHome '.codex\AGENTS.md'  'templates\AGENTS.md.example'
+Install-WrapperFile $TargetHome '.claude\CLAUDE.md' 'templates\CLAUDE.md.example' '../.codex/AGENTS.md'
+Install-WrapperFile $TargetHome '.gemini\GEMINI.md' 'templates\GEMINI.md.example' '../.codex/AGENTS.md'
 
 # Codex key -> user environment variable (User scope)
 $rvKey = Resolve-Value 'codex' 'CODELK_API_KEY'
