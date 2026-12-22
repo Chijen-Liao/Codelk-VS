@@ -1,0 +1,18 @@
+# 檔案路徑：當前工作目錄/.codex/config.toml
+model = "gpt-6.2-sol"
+model_provider = "codelk"
+
+[model_providers.codelk]
+name = "Codelk Gateway"
+base_url = "http://10.88.18.129:3000/v1"
+env_key = "CODELK_API_KEY"
+wire_api = "responses"
+
+[features]
+responses_websockets = false
+
+[tui]
+screen_reader_detection_done = true
+
+[windows]
+sandbox = "elevated"

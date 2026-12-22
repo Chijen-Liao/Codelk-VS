@@ -1,0 +1,4 @@
+﻿$env:CLAUDE_CONFIG_DIR = Join-Path $PSScriptRoot ".claude"
+
+Write-Host "正在啟動 Claude Code (專案隔離模式) ..." -ForegroundColor Cyan
+claude @args

@@ -1,0 +1,4 @@
+﻿$env:GEMINI_CLI_HOME = $PSScriptRoot
+
+Write-Host "正在啟動 Gemini CLI (專案隔離模式) ..." -ForegroundColor Cyan
+gemini @args

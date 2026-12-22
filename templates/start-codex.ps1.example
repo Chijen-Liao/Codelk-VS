@@ -1,0 +1,5 @@
+﻿$env:CODEX_HOME = Join-Path $PSScriptRoot ".codex"
+$env:CODELK_API_KEY = "sk-你的Codex專屬Key"
+
+Write-Host "正在啟動 Codex CLI (專案隔離模式) ..." -ForegroundColor Cyan
+codex --no-daemon @args

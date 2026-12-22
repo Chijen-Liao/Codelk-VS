@@ -1,0 +1,10 @@
+{
+  "env": {
+    "ANTHROPIC_BASE_URL": "https://yundu.lol",
+    "ANTHROPIC_AUTH_TOKEN": "sk-你的Claude專屬Key",
+    "ANTHROPIC_MODEL": "claude-opus-5-5",
+    "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000",
+	"CLAUDE_CODE_AUTO_MODE_SERVER": "0"
+  },
+  "theme": "auto"
+}
