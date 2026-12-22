@@ -32,7 +32,12 @@ $files = @(
     'install-global.ps1',
     'sync-models.ps1',
     '.gitignore'
-) + (Get-ChildItem (Join-Path $root 'templates') -Recurse -File -Filter '*.example' |
+)
+if (Test-Path (Join-Path $root 'docs')) {
+    $files += (Get-ChildItem (Join-Path $root 'docs') -Recurse -File -Filter '*.md' |
+            ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\', '/') })
+}
+$files += (Get-ChildItem (Join-Path $root 'templates') -Recurse -File -Filter '*.example' |
         ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\', '/') })
 
 foreach ($rel in $files) {
@@ -69,5 +74,5 @@ $size = [math]::Round((Get-Item $OutFile).Length / 1KB, 1)
 Write-Host "Packaged: $OutFile ($size KB)" -ForegroundColor Green
 Write-Host "Included:" -ForegroundColor Cyan
 Write-Host "  .gitignore, apply-settings.ps1, install-global.ps1, package-framework.ps1, sync-models.ps1"
-Write-Host "  README.md"
+Write-Host "  README.md, docs\*.md"
 Write-Host "  templates\*.example (privacy-settings.conf, .env, start-*.ps1, .claude, .gemini, .codex, CLAUDE/AGENTS/GEMINI.md)"
