@@ -8,6 +8,7 @@
 
 * **零全域污染**：無需修改 Windows 系統環境變數（`setx`），所有設定與快取均鎖定於專案資料夾內。
 * **多模型中轉支援**：三套工具皆預設支援接入自訂 API Gateway（如 `yundu.lol`）。
+* **關閉工具署名**：預設關閉 Claude Code 的 `Co-Authored-By`／session URL 標記，並以指示檔禁止 Claude／Codex／Gemini 在 commit 或 PR 加入任何工具署名。
 * **Git 安全隔離**：內建完整的 `.gitignore` 規則，自動排除所有明文金鑰、本地腳本與 `.sqlite` 狀態資料庫，僅保留 `.example` 範本。
 * **VS Code 深度整合**：提供一鍵喚起腳本，同時讓側邊欄擴充套件與內建終端機繼承專案隔離環境。
 
@@ -84,8 +85,8 @@ npm install -g @openai/codex @google/gemini-cli
 
 打包結果會輸出到 `dist\Codelk-VS-framework-<時間戳>.zip`，內含：
 
-* `.gitignore`、`Codelk-VS-README.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`
-* `templates\` 內全部 `.example` 範本：`privacy-settings.conf.example`、`.env.example`、`start-*.ps1.example`、`.claude/settings.json.example`、`.gemini/settings.json.example`、`.codex/config.toml.example`
+* `.gitignore`、`README.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`
+* `templates\` 內全部 `.example` 範本：`privacy-settings.conf.example`、`.env.example`、`start-*.ps1.example`、`.claude/settings.json.example`、`.gemini/settings.json.example`、`.codex/config.toml.example`、`CLAUDE.md.example`、`AGENTS.md.example`、`GEMINI.md.example`、`.claude/CLAUDE.md.example`、`.codex/AGENTS.md.example`、`.gemini/GEMINI.md.example`
 
 **不會**打包：`.env`、`start-*.ps1`（含真實金鑰）、`.claude/` 的實際設定與快取、`.codex/` 的 `*.sqlite`／`.sandbox/`／`skills/` 等執行期資料。腳本內建防呆，若暫存目錄混入上述檔案會直接中止。
 
@@ -149,6 +150,14 @@ GEMINI_MODELS=
 
 **注意**：Claude 的 `modelPicker` 只被 user／managed／`--settings` 接受；在專案隔離模式中因 `CLAUDE_CONFIG_DIR=.claude`，`.claude/settings.json` 就等同 user 設定，故有效。
 
+### 關閉 AI 工具的共同作者標記
+
+* **Claude Code**：`.claude/settings.json` 的 `attribution` 設為 `{"commit": "", "pr": "", "sessionUrl": false}`，Claude 不會在 commit 加入 `Co-Authored-By`、也不在 PR 加入署名或 session URL。`install-global.ps1` 亦會把同一設定寫入 `%USERPROFILE%\.claude\settings.json`。
+* **Codex／Gemini**：這兩套 CLI 目前沒有關閉署名的設定鍵，因此改用各自的指示檔，在 commit message 與 PR 描述中禁止任何 `Co-Authored-By:`／`Generated with ...` 等工具署名（含 Claude、Codex、Gemini 及其他工具）：
+  * 專案隔離模式：`CLAUDE.md`、`AGENTS.md`、`GEMINI.md`（根目錄）以及 `.claude/CLAUDE.md`、`.codex/AGENTS.md`、`.gemini/GEMINI.md`（各工具 config 目錄）。
+  * 全域模式：`%USERPROFILE%\.claude\CLAUDE.md`、`%USERPROFILE%\.codex\AGENTS.md`、`%USERPROFILE%\.gemini\GEMINI.md`。
+  * 內容包在 `<!-- CODELK-VS: no-attribution:start -->` 與 `<!-- CODELK-VS: no-attribution:end -->` 標記之間；`install-global.ps1` 重跑時只替換此區塊、保留既有內容，`-Uninstall` 也只移除此區塊而不刪除使用者自己新增的內容。
+
 **防呆與特性：**
 * 佔位符值（`sk-xxxxxxxx`、含中文如 `sk-你的Key`、含 `xxxx`/`your`/`placeholder`）會自動跳過，除非加上 `-IncludePlaceholders`。
 * 目標檔不存在時會自動從 `templates\<相對路徑>.example` 建立；即使 `start-claude.ps1`、`start-gemini.ps1` 沒有 conf 驅動的值，執行時也會一併產出。
@@ -179,6 +188,8 @@ GEMINI_MODELS=
 | `#Gemini` | `%USERPROFILE%\.gemini\settings.json` → `model.name` |
 | `#Gemini` | `%USERPROFILE%\.gemini\.env` → `GOOGLE_GEMINI_BASE_URL` / `GEMINI_API_KEY` / `GEMINI_MODEL` |
 | `#Models` | 同上節規則，寫入 `%USERPROFILE%\.claude\settings.json`、`%USERPROFILE%\.codex\models.codelk.json` + `config.toml`、`%USERPROFILE%\.gemini\settings.json` |
+| 固定 | `%USERPROFILE%\.claude\settings.json` → `attribution` 設為關閉署名 |
+| 固定 | `%USERPROFILE%\.claude\CLAUDE.md`、`%USERPROFILE%\.codex\AGENTS.md`、`%USERPROFILE%\.gemini\GEMINI.md` → 禁止任何工具署名的指示區塊 |
 
 **特性與注意事項：**
 * **合併而非覆蓋**：既有檔案只更新上表欄位，其餘設定（`theme`、`CLAUDE_CODE_MAX_CONTEXT_TOKENS`、`[features]` 等）原樣保留；重複執行具冪等性。若既有 JSON 無法解析會回報 `ERROR` 並略過該檔。
@@ -204,21 +215,33 @@ Codelk-VS/
 │   ├── start-vs-code.ps1.example    # VS Code 整合隔離啟動腳本範本
 │   ├── .claude/settings.json.example # Claude 設定範本 → .claude/settings.json
 │   ├── .codex/config.toml.example    # Codex 模型與中轉站端點範本 → .codex/config.toml
-│   └── .gemini/settings.json.example # Gemini 驗證模式與 IDE 聯動範本 → .gemini/settings.json
+│   ├── .gemini/settings.json.example # Gemini 驗證模式與 IDE 聯動範本 → .gemini/settings.json
+│   ├── CLAUDE.md.example             # 禁止工具署名指示範本 → CLAUDE.md
+│   ├── AGENTS.md.example             # 禁止工具署名指示範本 → AGENTS.md
+│   ├── GEMINI.md.example             # 禁止工具署名指示範本 → GEMINI.md
+│   ├── .claude/CLAUDE.md.example     # → .claude/CLAUDE.md
+│   ├── .codex/AGENTS.md.example      # → .codex/AGENTS.md
+│   └── .gemini/GEMINI.md.example     # → .gemini/GEMINI.md
 ├── .claude/                          # Claude Code 隔離目錄（僅產出檔，不進 Git）
-│   ├── settings.json                 # [已忽略] Claude 實際設定與金鑰
+│   ├── settings.json                 # [已忽略] Claude 實際設定與金鑰（attribution 已關閉）
+│   ├── CLAUDE.md                     # [已忽略] 由範本產出（禁止工具署名）
 │   ├── settings.json.bak             # [已忽略] 覆寫前備份
 │   └── cache/ plugins/ sessions/ ... # [已忽略] 執行期快取
 ├── .codex/                           # Codex 隔離目錄（僅產出檔，不進 Git）
 │   ├── config.toml                   # [已忽略] 由範本產出
+│   ├── AGENTS.md                     # [已忽略] 由範本產出（禁止工具署名）
 │   ├── models.codelk.json            # [已忽略] 由 sync-models.ps1 產出的 /model 目錄
 │   ├── skills/                       # [已忽略、不打包] 系統技能
 │   └── *.sqlite / .sandbox/ / tmp/   # [已忽略] 本地記憶、日誌、沙盒與佇列
 ├── .gemini/
-│   └── settings.json                 # [已忽略] 由範本產出（含 modelConfigs  /model 清單）
+│   ├── settings.json                 # [已忽略] 由範本產出（含 modelConfigs  /model 清單）
+│   └── GEMINI.md                     # [已忽略] 由範本產出（禁止工具署名）
+├── CLAUDE.md                         # [已忽略] 由範本產出（禁止工具署名）
+├── AGENTS.md                         # [已忽略] 由範本產出（禁止工具署名）
+├── GEMINI.md                         # [已忽略] 由範本產出（禁止工具署名）
 ├── .env                              # [已忽略] 由範本產出的 Gemini 實際設定
 ├── .gitignore                        # Git 安全排除規則
-├── Codelk-VS-README.md               # 本說明文件
+├── README.md                         # 本說明文件
 ├── package-framework.ps1             # 框架打包腳本（進 Git，亦含於發布 zip）
 ├── apply-settings.ps1                # 產出範本 + 套用 privacy-settings.conf（進 Git）
 ├── sync-models.ps1                   # 抓取/寫入三個 CLI 的 /model 清單（進 Git）

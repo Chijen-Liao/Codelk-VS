@@ -6,5 +6,10 @@
     "CLAUDE_CODE_MAX_CONTEXT_TOKENS": "1000000",
 	"CLAUDE_CODE_AUTO_MODE_SERVER": "0"
   },
-  "theme": "auto"
+  "theme": "auto",
+  "attribution": {
+    "commit": "",
+    "pr": "",
+    "sessionUrl": false
+  }
 }

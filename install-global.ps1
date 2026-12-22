@@ -5,6 +5,9 @@
 #   User environment variable CODELK_API_KEY <- [Codex] CODELK_API_KEY (User scope)
 #   %USERPROFILE%\.gemini\settings.json  <- [Gemini] GEMINI_MODEL (model.name)
 #   %USERPROFILE%\.gemini\.env           <- [Gemini] GOOGLE_GEMINI_BASE_URL / GEMINI_API_KEY / GEMINI_MODEL
+#   %USERPROFILE%\.claude\CLAUDE.md      <- no-attribution rules (marker block merged into the file)
+#   %USERPROFILE%\.codex\AGENTS.md       <- no-attribution rules (marker block merged into the file)
+#   %USERPROFILE%\.gemini\GEMINI.md      <- no-attribution rules (marker block merged into the file)
 # Plus the /model picker lists via sync-models.ps1 (same #Models rules as the
 # project mode). Skip with -SkipModels.
 #
@@ -166,6 +169,23 @@ function Write-StateFile($st) {
     [IO.File]::WriteAllText($st.Path, $st.Text, $enc)
 }
 
+function Remove-NoAttributionBlock([string]$text) {
+    $start = '<!-- CODELK-VS: no-attribution:start -->'
+    $end = '<!-- CODELK-VS: no-attribution:end -->'
+    $i = $text.IndexOf($start)
+    $j = $text.IndexOf($end)
+    if ($i -lt 0 -or $j -lt $i) { return $text }
+    $before = $text.Substring(0, $i).TrimEnd("`r", "`n")
+    $after = $text.Substring($j + $end.Length).TrimStart("`r", "`n")
+    if ($before -eq '') { return $after }
+    if ($after -eq '') { return $before + "`n" }
+    return $before + "`n`n" + $after
+}
+
+function Test-InstructionFile([string]$path) {
+    return ($path -match '(?i)\\(\.claude\\CLAUDE\.md|\.codex\\AGENTS\.md|\.gemini\\GEMINI\.md)$')
+}
+
 # ------------------------------------------------------------- JSON helpers
 function Get-JsonProp($obj, [string]$name) {
     if ($null -eq $obj) { return $null }
@@ -255,6 +275,22 @@ function Install-Claude([string]$homeDir) {
         Add-Result 'SKIP' $rel '(file)' 'no usable values in conf; file not created'
         return
     }
+
+    # Disable Claude Code attribution (Co-Authored-By / session URL trailers).
+    $attr = Get-JsonProp $obj 'attribution'
+    $attrOk = ($null -ne $attr -and
+        [string](Get-JsonProp $attr 'commit') -ceq '' -and
+        [string](Get-JsonProp $attr 'pr') -ceq '' -and
+        (Get-JsonProp $attr 'sessionUrl') -eq $false)
+    if (-not $attrOk) {
+        $newAttr = [pscustomobject]@{ commit = ''; pr = ''; sessionUrl = $false }
+        $obj | Add-Member -NotePropertyName 'attribution' -NotePropertyValue $newAttr -Force
+        Add-Result $(if ($st.Created) { 'CREATE' } else { 'UPDATE' }) $rel 'attribution' 'disabled (commit/pr empty, sessionUrl false)'
+        $anyChange = $true
+    } else {
+        Add-Result 'OK' $rel 'attribution' 'unchanged (disabled)'
+    }
+
     if ($st.Created -and $anyValue) { $anyChange = $true }
     if ($anyChange) {
         $st.Text = ($obj | ConvertTo-Json -Depth 20) + "`n"
@@ -535,6 +571,59 @@ function Install-GeminiEnv([string]$homeDir) {
     }
 }
 
+# Merge the marked no-attribution block from a template into an instruction file
+# (CLAUDE.md / AGENTS.md / GEMINI.md). Existing content is preserved; the block is
+# replaced in place when the markers are already present, otherwise appended.
+function Install-InstructionFile([string]$homeDir, [string]$relPath, [string]$templateRel) {
+    $target = Join-Path $homeDir $relPath
+    $rel = Format-Rel $target
+    $tplPath = Join-Path $root $templateRel
+    if (-not (Test-Path -LiteralPath $tplPath)) {
+        Add-Result 'SKIP' $rel '(file)' ('template missing: ' + $templateRel)
+        return
+    }
+    $start = '<!-- CODELK-VS: no-attribution:start -->'
+    $end = '<!-- CODELK-VS: no-attribution:end -->'
+    $tplText = [IO.File]::ReadAllText($tplPath, [Text.Encoding]::UTF8)
+    $i0 = $tplText.IndexOf($start)
+    $j0 = $tplText.IndexOf($end)
+    if ($i0 -lt 0 -or $j0 -lt $i0) {
+        Add-Result 'SKIP' $rel '(file)' 'marker block missing in template'
+        return
+    }
+    $block = $tplText.Substring($i0, $j0 + $end.Length - $i0)
+
+    $st = Get-TextFile $target $null
+    $nl = "`n"
+    if ($st.Text.Contains("`r`n")) { $nl = "`r`n" }
+    $blockNorm = (($block -replace "`r`n", "`n") -replace "`n", $nl)
+
+    if ($st.Existed) {
+        $i = $st.Text.IndexOf($start)
+        $j = $st.Text.IndexOf($end)
+        if ($i -ge 0 -and $j -gt $i) {
+            $newText = $st.Text.Substring(0, $i) + $blockNorm + $st.Text.Substring($j + $end.Length)
+        } else {
+            $lead = $nl
+            if ($st.Text.Length -gt 0 -and -not $st.Text.EndsWith("`n")) { $lead = $nl + $nl }
+            elseif ($st.Text.Length -eq 0) { $lead = '' }
+            $newText = $st.Text + $lead + $blockNorm + $nl
+        }
+    } else {
+        $newText = $blockNorm + "`n"
+    }
+
+    if ($st.Existed -and $newText -ceq $st.Text) {
+        Add-Result 'OK' $rel '(file)' 'unchanged'
+        return
+    }
+    $st.Text = $newText
+    $st.Changed = $true
+    $status = 'UPDATE'
+    if ($st.Created) { $status = 'CREATE' }
+    Add-Result $status $rel '(file)' 'no-attribution rules'
+}
+
 # ================================================================== manifest
 function Get-StringHash([string]$value) {
     $sha = [Security.Cryptography.SHA256]::Create()
@@ -692,8 +781,27 @@ function Invoke-Uninstall {
             }
         } else {
             if (Test-Path -LiteralPath $path) {
-                Write-Host ("{0,-12} {1} {2}" -f 'DELETE', $rel, $(if ($Preview) { '(preview)' } else { '' }))
-                if (-not $Preview) { Remove-Item -LiteralPath $path -Force }
+                $handled = $false
+                if (Test-InstructionFile $path) {
+                    # instruction file created by install: keep any user additions and
+                    # remove only our marker block instead of deleting the whole file
+                    $raw = [IO.File]::ReadAllText($path, [Text.Encoding]::UTF8)
+                    if ($raw.Contains('<!-- CODELK-VS: no-attribution:start -->')) {
+                        $rest = Remove-NoAttributionBlock $raw
+                        if ($rest.Trim() -eq '') {
+                            Write-Host ("{0,-12} {1} {2}" -f 'DELETE', $rel, $(if ($Preview) { '(preview)' } else { '' }))
+                            if (-not $Preview) { Remove-Item -LiteralPath $path -Force }
+                        } else {
+                            Write-Host ("{0,-12} {1} {2}" -f 'KEEP', $rel, $(if ($Preview) { '(preview) user content kept; no-attribution block removed' } else { 'user content kept; no-attribution block removed' }))
+                            if (-not $Preview) { [IO.File]::WriteAllText($path, $rest, (New-Object System.Text.UTF8Encoding($false))) }
+                        }
+                        $handled = $true
+                    }
+                }
+                if (-not $handled) {
+                    Write-Host ("{0,-12} {1} {2}" -f 'DELETE', $rel, $(if ($Preview) { '(preview)' } else { '' }))
+                    if (-not $Preview) { Remove-Item -LiteralPath $path -Force }
+                }
             } else {
                 Write-Host ("{0,-12} {1} {2}" -f 'DELETE', $rel, '(already absent)')
             }
@@ -740,6 +848,9 @@ Install-Claude $TargetHome
 Install-Codex $TargetHome
 Install-GeminiSettings $TargetHome
 Install-GeminiEnv $TargetHome
+Install-InstructionFile $TargetHome '.claude\CLAUDE.md' 'templates\.claude\CLAUDE.md.example'
+Install-InstructionFile $TargetHome '.codex\AGENTS.md'  'templates\.codex\AGENTS.md.example'
+Install-InstructionFile $TargetHome '.gemini\GEMINI.md' 'templates\.gemini\GEMINI.md.example'
 
 # Codex key -> user environment variable (User scope)
 $rvKey = Resolve-Value 'codex' 'CODELK_API_KEY'

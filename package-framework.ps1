@@ -26,7 +26,7 @@ New-Item -ItemType Directory -Path (Split-Path $OutFile -Parent) -Force | Out-Nu
 
 # --- whitelist: only these are part of the framework ---
 $files = @(
-    'Codelk-VS-README.md',
+    'README.md',
     'package-framework.ps1',
     'apply-settings.ps1',
     'install-global.ps1',
@@ -69,5 +69,5 @@ $size = [math]::Round((Get-Item $OutFile).Length / 1KB, 1)
 Write-Host "Packaged: $OutFile ($size KB)" -ForegroundColor Green
 Write-Host "Included:" -ForegroundColor Cyan
 Write-Host "  .gitignore, apply-settings.ps1, install-global.ps1, package-framework.ps1, sync-models.ps1"
-Write-Host "  Codelk-VS-README.md"
-Write-Host "  templates\*.example (privacy-settings.conf, .env, start-*.ps1, .claude, .gemini, .codex)"
+Write-Host "  README.md"
+Write-Host "  templates\*.example (privacy-settings.conf, .env, start-*.ps1, .claude, .gemini, .codex, CLAUDE/AGENTS/GEMINI.md)"
