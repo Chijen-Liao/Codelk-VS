@@ -211,7 +211,7 @@ GEMINI_MODELS=
 
 打包結果會輸出到 `dist\Codelk-VS-framework-<時間戳>.zip`，內含：
 
-* `.gitignore`、`README.md`、`docs\*.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`
+* `.gitignore`、`README.md`、`docs\*.md`、`package-framework.ps1`、`apply-settings.ps1`、`install-global.ps1`、`sync-models.ps1`、`.codelk\.gitkeep`
 * `templates\` 內全部 `.example` 範本：`privacy-settings.conf.example`、`.env.example`、`start-*.ps1.example`、`.claude/settings.json.example`、`.gemini/settings.json.example`、`.codex/config.toml.example`、`CLAUDE.md.example`、`AGENTS.md.example`、`GEMINI.md.example`
 
 **不會**打包：`.env`、`start-*.ps1`（含真實金鑰）、`.claude/` 的實際設定與快取、`.codex/` 的 `*.sqlite`／`.sandbox/`／`skills/` 等執行期資料。腳本內建防呆，若暫存目錄混入上述檔案會直接中止。

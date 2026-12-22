@@ -33,6 +33,9 @@ $files = @(
     'sync-models.ps1',
     '.gitignore'
 )
+if (Test-Path (Join-Path $root '.codelk\.gitkeep')) {
+    $files += '.codelk\.gitkeep'
+}
 if (Test-Path (Join-Path $root 'docs')) {
     $files += (Get-ChildItem (Join-Path $root 'docs') -Recurse -File -Filter '*.md' |
             ForEach-Object { $_.FullName.Substring($root.Length).TrimStart('\', '/') })
